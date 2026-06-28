@@ -1,0 +1,6 @@
+# compiled binary (rebuilt by install.command / run.command)
+morning-bouquet
+
+# daily-state marker lives in $HOME, but ignore any stray copy
+.morning-bouquet-lastshown
+.DS_Store

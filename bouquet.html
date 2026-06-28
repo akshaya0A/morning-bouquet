@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;height:100%;background:#0a0a0a;overflow:hidden}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+        opacity:0;animation:fade 1.2s ease forwards}
+  svg{width:min(92vw,1100px);height:auto}
+  @keyframes fade{to{opacity:1}}
+  .stem{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;
+        animation:draw 1.5s ease forwards}
+  .leaf{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .8s ease forwards}
+  .head{transform-box:fill-box;transform-origin:center;transform:scale(0);
+        animation:bloom 1s cubic-bezier(.34,1.56,.64,1) forwards}
+  .sway{transform-box:fill-box;transform-origin:bottom center;
+        animation:sway 6s ease-in-out 2.6s infinite alternate}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes pop{to{transform:scale(1)}}
+  @keyframes bloom{0%{transform:scale(0)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+  @keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+  #hello{position:fixed;left:0;right:0;bottom:9vh;text-align:center;color:#cfcabf;
+         font:300 26px/1.4 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.04em;
+         opacity:0;animation:fade 1.6s ease 2.4s forwards}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<div id="hello"></div>
+<script>
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seedFromDate(){const d=new Date();return d.getFullYear()*1000+(d.getMonth()*40+d.getDate())}
+const r2=n=>Math.round(n);
+
+const HELLOS=['good morning','a little bloom for today','here we go','breathe — then begin',
+  'today is yours','a small bright start','make today gentle','one good day at a time',
+  'you have got this','let it be a soft start'];
+
+const PALETTES=[
+ {name:'sunset',f:[{p:'#e8615a',b:'#ee7a74',c:'#f4c430'},{p:'#f2853b',b:'#f6a45e',c:'#b5511d'},{p:'#f0b03b',b:'#f6c95e',c:'#a5611d'},{p:'#ec7f7f',b:'#f29c9c',c:'#ffd24a'},{p:'#d65a6e',b:'#e07f8e',c:'#f6d365'}],g:['#2e7d46','#357a43']},
+ {name:'pastel',f:[{p:'#f4b8cf',b:'#f9d2e0',c:'#f6e3a0'},{p:'#cdb8f0',b:'#ddccf6',c:'#f6e3a0'},{p:'#f6d9b0',b:'#fbe7cf',c:'#e8b06a'},{p:'#bfe3d0',b:'#d6efe1',c:'#f0d28a'},{p:'#f0ead6',b:'#f6f1e3',c:'#e8c06a'}],g:['#7fae7f','#8fc09a']},
+ {name:'jewel',f:[{p:'#9b3fae',b:'#b561c6',c:'#f4c430'},{p:'#5a3fae',b:'#7a61c6',c:'#f4c430'},{p:'#3f6fae',b:'#5f8fc6',c:'#f6d365'},{p:'#1d9e8a',b:'#3fbfa9',c:'#f6d365'},{p:'#c63f86',b:'#d661a0',c:'#f4c430'}],g:['#1f6e4a','#2a7541']},
+ {name:'spring',f:[{p:'#f6d24a',b:'#f9e07f',c:'#e87a1d'},{p:'#f4a8c4',b:'#f9c8da',c:'#f6d365'},{p:'#a9d96a',b:'#c4e695',c:'#e8a13a'},{p:'#f0ead6',b:'#f6f1e3',c:'#e8b06a'},{p:'#9bd6e8',b:'#bfe6f0',c:'#f4c430'}],g:['#4f9a4a','#63a93a']},
+ {name:'ocean',f:[{p:'#3f8fae',b:'#5fadc6',c:'#f4c430'},{p:'#5fb0e8',b:'#82c2ee',c:'#f4d35e'},{p:'#7f9fe8',b:'#9fb6ee',c:'#f6d365'},{p:'#bfe3d0',b:'#d6efe1',c:'#f0d28a'},{p:'#cdb8f0',b:'#ddccf6',c:'#f6e3a0'}],g:['#2a6e6e','#2f8a7a']},
+ {name:'berry',f:[{p:'#c63f6e',b:'#d6618a',c:'#f6d365'},{p:'#9b3fae',b:'#b561c6',c:'#f6d365'},{p:'#e8615a',b:'#ee7a74',c:'#f4c430'},{p:'#d98cd1',b:'#e3a6dd',c:'#f6d365'},{p:'#f4a8c4',b:'#f9c8da',c:'#f6d365'}],g:['#2e7d46','#357a43']},
+ {name:'mono',f:[{p:'#f0ead6',b:'#f6f1e3',c:'#e8a13a'},{p:'#e8e0c8',b:'#f2ecd8',c:'#d59a3a'},{p:'#f4e9e1',b:'#faf2ec',c:'#e8b06a'},{p:'#e0d8c0',b:'#ece6d2',c:'#c98a3a'},{p:'#f6f1e3',b:'#fbf8ef',c:'#e8c06a'}],g:['#6f8a5a','#7f9a6a']}
+];
+
+function pet(cy,rx,ry,rot,fill){return `<ellipse cx="0" cy="${r2(cy)}" rx="${r2(rx)}" ry="${r2(ry)}" fill="${fill}" transform="rotate(${r2(rot)})"/>`}
+function ell(cx,cy,rx,ry,fill,rot){return `<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(rx)}" ry="${r2(ry)}" fill="${fill}" transform="rotate(${r2(rot)} ${r2(cx)} ${r2(cy)})"/>`}
+function dot(r,fill){return `<circle r="${r2(r)}" fill="${fill}"/>`}
+
+const TYPES={
+ daisy(s,c){let g='';for(let k=0;k<8;k++)g+=pet(-42*s,18*s,42*s,k*45,k<4?c.p:c.b);return g+dot(16*s,c.c)},
+ aster(s,c){let g='';for(let k=0;k<16;k++)g+=pet(-44*s,6*s,46*s,k*22.5,k%2?c.p:c.b);return g+dot(13*s,c.c)},
+ blossom(s,c){let g='';for(let k=0;k<5;k++)g+=pet(-26*s,24*s,30*s,k*72,k<3?c.p:c.b);return g+dot(11*s,c.c)},
+ poppy(s,c){let g='';[0,90,180,270].forEach((a,k)=>g+=pet(-30*s,27*s,34*s,a,k<2?c.p:c.b));return g+dot(13*s,'#3a2622')+dot(5*s,c.c)},
+ tulip(s,c){return ell(-12*s,-30*s,14*s,34*s,c.p,-12)+ell(12*s,-30*s,14*s,34*s,c.p,12)+ell(0,-36*s,15*s,40*s,c.b,0)},
+ rose(s,c){return dot(34*s,c.p)+dot(26*s,c.b)+dot(18*s,c.p)+dot(10*s,c.b)+dot(4*s,c.c)}
+};
+
+function dome(rnd){const n=5+(rnd()*3|0),a=[];for(let i=0;i<n;i++){const t=n===1?0:i/(n-1)-0.5;a.push({hx:500+t*460+(rnd()-.5)*40,hy:250+Math.abs(t)*150+(rnd()-.5)*50,s:(Math.abs(t)<0.15?1.15:0.9)+rnd()*0.12})}return a}
+function wide(rnd){const n=6+(rnd()*3|0),a=[];for(let i=0;i<n;i++){const t=n===1?0:i/(n-1)-0.5;a.push({hx:500+t*580+(rnd()-.5)*30,hy:300+Math.abs(t)*60+(rnd()-.5)*50,s:0.95+rnd()*0.2})}return a}
+function spray(rnd){const d=rnd()<.5?-1:1,n=5+(rnd()*3|0),a=[];for(let i=0;i<n;i++){const f=n===1?0:i/(n-1);a.push({hx:500+d*(f*360-110)+(rnd()-.5)*40,hy:520-f*300+(rnd()-.5)*40,s:(1.2-f*0.35)+rnd()*0.1})}return a}
+function posy(rnd){const n=6+(rnd()*3|0),a=[{hx:500,hy:300,s:1.2}];for(let i=0;i<n;i++){const ang=-Math.PI/2+(i/n)*Math.PI*2;a.push({hx:500+Math.cos(ang)*172,hy:300+Math.sin(ang)*120,s:0.85+rnd()*0.15})}return a}
+const ARR=[dome,wide,spray,posy];
+
+function build(){
+ const rnd=mulberry32(seedFromDate());
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const pal=pick(PALETTES);
+ const arrange=pick(ARR);
+ const keys=Object.keys(TYPES);
+ const mainT=pick(keys), accT=pick(keys);
+ const baseX=500,baseY=690;
+ const flowers=arrange(rnd).map((f,i)=>({...f,col:pick(pal.f),type:(i%3===2?accT:mainT)}));
+ flowers.sort((a,b)=>b.hy-a.hy);
+ let stems='',heads='',leaves='',fillers='';
+ flowers.forEach((f,i)=>{
+   const green=pick(pal.g);
+   const cx=baseX+(f.hx-baseX)*0.45, cy=(baseY+f.hy)/2;
+   stems+=`<path class="stem" style="animation-delay:${(0.04*i).toFixed(2)}s" stroke="${green}" d="M${baseX} ${baseY} Q${r2(cx)} ${r2(cy)} ${r2(f.hx)} ${r2(f.hy)}"/>`;
+   if(i%2===0){const lx=(baseX+f.hx)/2,ly=(baseY+f.hy)/2+10,rot=f.hx<baseX?-35:35;
+     leaves+=`<ellipse class="leaf" style="animation-delay:${(0.6+0.08*i).toFixed(2)}s" cx="${r2(lx)}" cy="${r2(ly)}" rx="32" ry="12" fill="${green}" transform="rotate(${rot} ${r2(lx)} ${r2(ly)})"/>`;}
+   heads+=`<g transform="translate(${r2(f.hx)},${r2(f.hy)})"><g class="head" style="animation-delay:${(1.0+0.1*i).toFixed(2)}s">${TYPES[f.type](f.s,f.col)}</g></g>`;
+ });
+ if(rnd()<0.6){const cl=3+(rnd()*3|0);for(let c=0;c<cl;c++){const bx=300+rnd()*400,by=200+rnd()*220,nd=4+(rnd()*3|0);for(let d=0;d<nd;d++){const dx=bx+(rnd()-.5)*60,dy=by+(rnd()-.5)*60;fillers+=`<circle class="leaf" style="animation-delay:${(1.4+rnd()*0.6).toFixed(2)}s" cx="${r2(dx)}" cy="${r2(dy)}" r="${r2(3+rnd()*3)}" fill="#f3eee2"/>`}}}
+ const tie=`<path d="M${baseX-26} ${baseY-6} Q${baseX} ${baseY-20} ${baseX+26} ${baseY-6} Q${baseX} ${baseY+18} ${baseX-26} ${baseY-6} Z" fill="#c9a24a"/><rect x="${baseX-14}" y="${baseY-12}" width="28" height="22" rx="5" fill="#b8923f"/>`;
+ document.getElementById('wrap').innerHTML=`<svg viewBox="0 0 1000 740" xmlns="http://www.w3.org/2000/svg"><g class="sway">${stems}${leaves}${fillers}${heads}${tie}</g></svg>`;
+ document.getElementById('hello').textContent=pick(HELLOS);
+}
+build();
+</script>
+</body>
+</html>
