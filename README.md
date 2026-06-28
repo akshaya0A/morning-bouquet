@@ -8,12 +8,24 @@ A different bouquet is drawn every day (seeded by the date), so it never repeats
 
 ## How it works
 
-- `bouquet.html` — the animation and the daily generator. Each day picks a color
-  theme, an arrangement, and a mix of flower types, then blooms them in with CSS.
-- `MorningBouquet.swift` — a tiny native app. Default mode shows the bouquet once;
-  `--watch` mode runs in the background, listens for wake/unlock, and shows the
-  bouquet only on the first open of each day.
-- A `LaunchAgent` keeps the watcher running across logins.
+The whole thing is two files: an HTML animation and a small Swift app that shows it.
+
+1. At login, a `LaunchAgent` starts `MorningBouquet.swift` in `--watch` mode — a
+   tiny background app that just waits and listens.
+2. It listens for the moments you "open" the laptop: wake from sleep, screens
+   waking, and unlock.
+3. On the first such moment each day, it checks a marker file
+   (`~/.morning-bouquet-lastshown`). If today hasn't been shown yet, it records
+   today's date and continues; otherwise it does nothing.
+4. It opens a borderless, black, full-screen window and loads `bouquet.html`.
+5. `bouquet.html` seeds a random generator from today's date, then picks a color
+   theme, an arrangement, and a mix of flower types and blooms them in with CSS —
+   so the bouquet is different every day but always the same on a given day.
+6. After a few seconds (or the instant you touch a key or the trackpad), the
+   window fades out and the app goes back to waiting.
+
+Because the trigger is keyed to the date, you see exactly one bouquet per day — on
+the first open — and nothing on later opens.
 
 ## Daily variety
 
@@ -48,3 +60,7 @@ Everything visual lives in `bouquet.html`:
 ## Requirements
 
 macOS with the Swift toolchain (`swiftc`). Built and tested on Apple Silicon.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Use it, change it, share it.
